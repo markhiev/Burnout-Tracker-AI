@@ -1,6 +1,11 @@
+"""
+Главное приложение FastAPI
+"""
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api import router
+from app.models import HealthResponse
 
 app = FastAPI(
     title="Burnout Tracker AI",
@@ -33,10 +38,14 @@ async def root():
         "health": "/health"
     }
 
-@app.get("/health")
+@app.get("/health", response_model=HealthResponse)
 async def health():
     """Проверка здоровья сервиса"""
-    return {"status": "healthy"}
+    return HealthResponse(
+        status="healthy",
+        version="1.0.0",
+        ml_loaded=True
+    )
 
 if __name__ == "__main__":
     import uvicorn
