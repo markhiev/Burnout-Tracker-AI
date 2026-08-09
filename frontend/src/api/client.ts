@@ -1,5 +1,6 @@
 import axios from 'axios'
-import { AnalysisResponse } from '../types'
+import type { AnalysisResponse } from '../types'
+import type { Message } from '../types'
 
 const API_BASE = import.meta.env.VITE_API_BASE || '/api'
 

@@ -1,16 +1,15 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { Row, Col, Card, Statistic, Spin, Alert, Button, Tag, Space } from 'antd'
 import {
   UserOutlined,
   WarningOutlined,
-  CheckCircleOutlined,
   MessageOutlined,
   ReloadOutlined,
   ArrowUpOutlined,
   ArrowDownOutlined,
 } from '@ant-design/icons'
 import { analyzeDemo } from '../api/client'
-import { DashboardStats, UserRiskAnalysis } from '../types'
+import type { DashboardStats, UserRiskAnalysis } from '../types'
 
 const DashboardPage: React.FC = () => {
   const [loading, setLoading] = useState(true)
@@ -76,7 +75,6 @@ const DashboardPage: React.FC = () => {
     )
   }
 
-  // Карточки статистики
   const statsCards = [
     {
       title: 'Всего сотрудников',
@@ -104,7 +102,6 @@ const DashboardPage: React.FC = () => {
     },
   ]
 
-  // Цвета для уровня риска
   const getLevelColor = (level: string) => {
     const colors = {
       low: 'success',
@@ -123,7 +120,6 @@ const DashboardPage: React.FC = () => {
         </Button>
       </div>
 
-      {/* Карточки статистики */}
       <Row gutter={[16, 16]}>
         {statsCards.map((card, index) => (
           <Col xs={24} sm={12} lg={6} key={index}>
@@ -139,7 +135,6 @@ const DashboardPage: React.FC = () => {
         ))}
       </Row>
 
-      {/* Тренд риска */}
       <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
         <Col span={24}>
           <Card title="📈 Тренд риска">
@@ -164,7 +159,6 @@ const DashboardPage: React.FC = () => {
         </Col>
       </Row>
 
-      {/* Детальный анализ по пользователям */}
       <div style={{ marginTop: 24 }}>
         <h3>👥 Детальный анализ по сотрудникам</h3>
         <Row gutter={[16, 16]}>

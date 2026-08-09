@@ -1,10 +1,9 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { Layout as AntLayout, Menu } from 'antd'
 import {
   DashboardOutlined,
   UploadOutlined,
   BarChartOutlined,
-  SettingOutlined,
 } from '@ant-design/icons'
 import { useNavigate, useLocation } from 'react-router-dom'
 

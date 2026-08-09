@@ -1,9 +1,9 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { Card, Upload, Button, Alert, Progress, Table, Tag, Space, message } from 'antd'
 import { InboxOutlined, UploadOutlined, FileTextOutlined } from '@ant-design/icons'
-import type { UploadFile } from 'antd/es/upload/interface'
+import type { UploadFile, UploadProps } from 'antd/es/upload/interface'
 import { analyzeMessages } from '../api/client'
-import { UserRiskAnalysis } from '../types'
+import type { UserRiskAnalysis } from '../types'
 
 const { Dragger } = Upload
 
@@ -26,7 +26,13 @@ const UploadPage: React.FC = () => {
       setProgress(10)
 
       const file = fileList[0]
-      const content = await file.text()
+      // Читаем содержимое файла
+      const content = await file.originFileObj?.text()
+      
+      if (!content) {
+        throw new Error('Не удалось прочитать файл')
+      }
+      
       const messages = JSON.parse(content)
 
       if (!Array.isArray(messages)) {
@@ -112,13 +118,13 @@ const UploadPage: React.FC = () => {
     },
   ]
 
-  const uploadProps = {
+  const uploadProps: UploadProps = {
     name: 'file',
     multiple: false,
     accept: '.json',
     fileList,
     onChange: ({ fileList: newFileList }) => {
-      setFileList(newFileList)
+      setFileList(newFileList as UploadFile[])
       setResults(null)
       setError(null)
       setProgress(0)
