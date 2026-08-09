@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  backend:
+    build: ./backend
+    container_name: burnout-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./backend:/app
+    networks:
+      - burnout-network
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: burnout-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - burnout-network
+    restart: unless-stopped
+
+networks:
+  burnout-network:
+    driver: bridge
