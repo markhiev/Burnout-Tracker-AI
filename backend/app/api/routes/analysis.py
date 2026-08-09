@@ -1,49 +1,53 @@
+"""
+Эндпоинты для анализа сообщений
+"""
+
 from fastapi import APIRouter, HTTPException
-from app.models import AnalysisRequest, AnalysisResponse
+from typing import List
+
+from app.models import (
+    AnalysisRequest,
+    FullAnalysisResponse,
+    AnalysisResponse
+)
+from app.services.analysis_service import AnalysisService
 
 router = APIRouter()
 
-@router.post("/analyze", response_model=AnalysisResponse)
+# Создаем сервис (один экземпляр на всё приложение)
+analysis_service = AnalysisService()
+
+@router.post("/analyze", response_model=FullAnalysisResponse)
 async def analyze_messages(request: AnalysisRequest):
     """
-    Анализ сообщений
+    Полный анализ сообщений с использованием ML
     
-    Принимает список сообщений и возвращает базовую статистику.
-    В следующих этапах добавим ML анализ.
+    Принимает список сообщений и возвращает:
+    - Риск выгорания для каждого пользователя
+    - Статистику по всем пользователям
+    - Персонализированные рекомендации
     """
     try:
-        messages = request.messages
-        
-        # Проверяем, есть ли сообщения
-        if not messages:
-            return AnalysisResponse(
-                success=False,
-                message="Нет сообщений для анализа",
-                total_messages=0,
-                unique_users=0,
-                error="Пустой список сообщений"
-            )
-        
-        # Подсчет уникальных пользователей
-        unique_users = len(set(msg.user_id for msg in messages))
-        
-        # Подсчет сообщений по пользователям (для демонстрации)
-        user_counts = {}
-        for msg in messages:
-            user_counts[msg.user_id] = user_counts.get(msg.user_id, 0) + 1
-        
-        # Формируем ответ
-        return AnalysisResponse(
-            success=True,
-            message=f"Получено {len(messages)} сообщений от {unique_users} пользователей",
-            total_messages=len(messages),
-            unique_users=unique_users
-        )
-        
+        return analysis_service.analyze_messages(request.messages)
     except Exception as e:
         raise HTTPException(
             status_code=500,
             detail=f"Ошибка при анализе: {str(e)}"
+        )
+
+@router.post("/analyze/demo", response_model=FullAnalysisResponse)
+async def analyze_demo():
+    """
+    Анализ демо-данных
+    
+    Использует встроенный набор сообщений для демонстрации
+    """
+    try:
+        return analysis_service.analyze_demo()
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Ошибка при анализе демо-данных: {str(e)}"
         )
 
 @router.get("/analyze/status")
@@ -52,5 +56,6 @@ async def analyze_status():
     return {
         "status": "ready",
         "version": "1.0.0",
-        "features": ["базовый анализ"]
+        "ml_loaded": analysis_service.analyzer.sentiment.loaded,
+        "features": ["тональность", "стресс", "риск-скоринг", "рекомендации"]
     }
