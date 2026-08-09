@@ -1,29 +1,48 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from app.api import router
 
 app = FastAPI(
     title="Burnout Tracker AI",
-    description="API для анализа риска выгорания",
-    version="1.0.0"
+    description="API для анализа риска выгорания сотрудников",
+    version="1.0.0",
+    docs_url="/docs",
+    redoc_url="/redoc"
 )
 
-# CORS для разработки
+# Настройка CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:5173"],
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+# Подключаем все роуты
+app.include_router(router)
+
 @app.get("/")
 async def root():
+    """Корневой эндпоинт"""
     return {
         "name": "Burnout Tracker AI",
         "version": "1.0.0",
-        "status": "online"
+        "status": "online",
+        "docs": "/docs",
+        "health": "/health"
     }
 
 @app.get("/health")
 async def health():
+    """Проверка здоровья сервиса"""
     return {"status": "healthy"}
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(
+        "app.main:app",
+        host="0.0.0.0",
+        port=8000,
+        reload=True
+    )
