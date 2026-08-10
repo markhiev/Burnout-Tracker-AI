@@ -1,9 +1,8 @@
 """
-Обработка текста: очистка, токенизация, извлечение ключевых фраз
+Простой обработчик текста без spaCy
 """
 
 import re
-import spacy
 from typing import List, Dict
 from collections import Counter
 
@@ -11,19 +10,17 @@ class TextProcessor:
     def __init__(self, language: str = 'ru'):
         self.language = language
         
-        # Загружаем модель spaCy
-        try:
-            if language == 'ru':
-                self.nlp = spacy.load("ru_core_news_sm")
-            else:
-                self.nlp = spacy.load("en_core_web_sm")
-            print(f"✅ spaCy модель загружена для языка: {language}")
-        except Exception as e:
-            self.nlp = None
-            print(f"⚠️ Не удалось загрузить spaCy модель: {e}")
+        # Стоп-слова для русского языка (упрощенный список)
+        self.stopwords = {
+            'ru': ['и', 'в', 'на', 'с', 'по', 'к', 'у', 'из', 'от', 'за', 
+                   'для', 'о', 'об', 'при', 'через', 'между', 'без', 'до', 
+                   'после', 'во', 'со', 'это', 'этот', 'эта', 'это', 'эти',
+                   'тот', 'та', 'те', 'так', 'был', 'была', 'было', 'были',
+                   'есть', 'нет', 'да', 'не', 'ни', 'или', 'и', 'что', 'как']
+        }
     
     def clean_text(self, text: str) -> str:
-        """Очистка текста от мусора"""
+        """Очистка текста"""
         if not text:
             return ""
         
@@ -51,29 +48,16 @@ class TextProcessor:
         return text
     
     def tokenize(self, text: str) -> List[str]:
-        """Разбиваем текст на слова"""
-        if not text:
-            return []
-        
-        if self.nlp:
-            doc = self.nlp(text)
-            return [token.text for token in doc if not token.is_punct and not token.is_space]
-        
-        # Fallback: просто разбиваем по пробелам
+        """Токенизация"""
         return text.split()
     
     def extract_key_phrases(self, text: str, top_n: int = 5) -> List[str]:
-        """Извлекаем ключевые фразы из текста"""
-        if not text:
-            return []
-        
+        """Извлечение ключевых фраз"""
         words = self.tokenize(text)
+        stopwords = self.stopwords.get(self.language, [])
         
-        if self.nlp:
-            # Фильтруем стоп-слова
-            doc = self.nlp(text)
-            words = [token.text for token in doc 
-                    if token.is_alpha and not token.is_stop]
+        # Фильтруем стоп-слова
+        filtered = [w for w in words if w not in stopwords and len(w) > 2]
         
-        counter = Counter(words)
+        counter = Counter(filtered)
         return [word for word, _ in counter.most_common(top_n)]

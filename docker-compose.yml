@@ -1,14 +1,11 @@
-version: '3.8'
-
 services:
-  # === БАЗА ДАННЫХ POSTGRESQL ===
   db:
     image: postgres:15-alpine
     container_name: burnout-db
     environment:
-      POSTGRES_USER: burnout
-      POSTGRES_PASSWORD: burnout123
-      POSTGRES_DB: burnout
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
       - "5432:5432"
     volumes:
@@ -17,12 +14,11 @@ services:
       - burnout-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U burnout"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
       interval: 10s
       timeout: 5s
       retries: 5
 
-  # === БЭКЕНД (FASTAPI) ===
   backend:
     build: ./backend
     container_name: burnout-backend
@@ -30,8 +26,10 @@ services:
       - "8000:8000"
     environment:
       - PYTHONUNBUFFERED=1
-      - DATABASE_URL=postgresql://burnout:burnout123@db:5432/burnout
-      - SECRET_KEY=your-secret-key-change-in-production
+      - DATABASE_URL=${DATABASE_URL}
+      - SECRET_KEY=${SECRET_KEY}
+    env_file:
+      - .env
     volumes:
       - ./backend:/app
     depends_on:
@@ -41,7 +39,6 @@ services:
       - burnout-network
     restart: unless-stopped
 
-  # === ФРОНТЕНД (REACT) ===
   frontend:
     build: ./frontend
     container_name: burnout-frontend
