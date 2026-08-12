@@ -1,15 +1,18 @@
 import { useState } from 'react'
-import { Layout as AntLayout, Menu, Button, Dropdown, Space, Avatar } from 'antd'
+import { Layout as AntLayout, Menu, Dropdown, Space, Avatar } from 'antd'
 import {
   DashboardOutlined,
   UploadOutlined,
   BarChartOutlined,
+  MessageOutlined,
   UserOutlined,
   LogoutOutlined,
   SettingOutlined,
+  TeamOutlined,
 } from '@ant-design/icons'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { logout } from '../../api/client'
+import { getUserRole, getRoleLabel, isAdmin, isHR, isManager } from '../../utils/roles'
 
 const { Header, Content, Footer, Sider } = AntLayout
 
@@ -21,39 +24,59 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const [collapsed, setCollapsed] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
+  const role = getUserRole()
+  const roleLabel = getRoleLabel(role)
 
-  const menuItems = [
-    {
-      key: '/dashboard',
-      icon: <DashboardOutlined />,
-      label: 'Дашборд',
-    },
-    {
-      key: '/upload',
-      icon: <UploadOutlined />,
-      label: 'Загрузка данных',
-    },
-    {
-      key: '/reports',
-      icon: <BarChartOutlined />,
-      label: 'Отчеты',
-    },
-  ]
+  const getMenuItems = () => {
+    const items = [
+      {
+        key: '/dashboard',
+        icon: <DashboardOutlined />,
+        label: 'Дашборд',
+      },
+      {
+        key: '/chat',
+        icon: <MessageOutlined />,
+        label: 'AI-чат',
+      },
+    ]
 
-  const handleLogout = () => {
-    logout()
+    // Только для HR и ADMIN
+    if (isHR() || isAdmin()) {
+      items.push({
+        key: '/upload',
+        icon: <UploadOutlined />,
+        label: 'Загрузка данных',
+      })
+      items.push({
+        key: '/reports',
+        icon: <BarChartOutlined />,
+        label: 'Отчёты',
+      })
+    }
+
+    // Только для ADMIN
+    if (isAdmin()) {
+      items.push({
+        key: '/users',
+        icon: <TeamOutlined />,
+        label: 'Пользователи',
+      })
+      items.push({
+        key: '/settings',
+        icon: <SettingOutlined />,
+        label: 'Настройки',
+      })
+    }
+
+    return items
   }
 
   const userMenuItems = [
     {
       key: 'profile',
       icon: <UserOutlined />,
-      label: 'Профиль',
-    },
-    {
-      key: 'settings',
-      icon: <SettingOutlined />,
-      label: 'Настройки',
+      label: `Профиль (${roleLabel})`,
     },
     {
       type: 'divider',
@@ -63,7 +86,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
       icon: <LogoutOutlined />,
       label: 'Выйти',
       danger: true,
-      onClick: handleLogout,
+      onClick: logout,
     },
   ]
 
@@ -74,9 +97,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
         collapsed={collapsed}
         onCollapse={setCollapsed}
         width={240}
-        style={{
-          background: '#001529',
-        }}
+        style={{ background: '#001529' }}
       >
         <div style={{
           height: 64,
@@ -94,7 +115,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
           theme="dark"
           mode="inline"
           selectedKeys={[location.pathname]}
-          items={menuItems}
+          items={getMenuItems()}
           onClick={({ key }) => navigate(key)}
         />
       </Sider>
@@ -108,31 +129,16 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
           justifyContent: 'space-between',
           boxShadow: '0 1px 4px rgba(0,0,0,0.08)',
         }}>
-          <div style={{ fontSize: 16, fontWeight: 500 }}>
+          <span style={{ fontSize: 16, fontWeight: 500 }}>
             Панель управления
-          </div>
+            <span style={{ fontSize: 12, color: '#999', marginLeft: 12 }}>
+              {roleLabel}
+            </span>
+          </span>
           
-          <div>
-            <Space>
-              <span style={{ color: '#52c41a', fontSize: 12 }}>
-                ● Online
-              </span>
-              <Dropdown 
-                menu={{ items: userMenuItems }}
-                placement="bottomRight"
-                trigger={['click']}
-              >
-                <Avatar 
-                  style={{ 
-                    background: '#1890ff', 
-                    cursor: 'pointer',
-                    marginLeft: 8,
-                  }}
-                  icon={<UserOutlined />}
-                />
-              </Dropdown>
-            </Space>
-          </div>
+          <Dropdown menu={{ items: userMenuItems }} placement="bottomRight">
+            <Avatar style={{ background: '#1890ff', cursor: 'pointer' }} icon={<UserOutlined />} />
+          </Dropdown>
         </Header>
         
         <Content style={{

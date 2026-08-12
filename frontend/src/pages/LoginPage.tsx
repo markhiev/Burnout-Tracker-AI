@@ -91,7 +91,11 @@ const LoginPage: React.FC = () => {
           </Form.Item>
 
           <div style={{ textAlign: 'center', color: '#999', fontSize: 12 }}>
-            Тестовый пользователь: testuser / 123456
+            <div>Тестовые пользователи:</div>
+            <div>admin / admin123 (🔑 Администратор)</div>
+            <div>hr_user / hr123456 (👤 HR)</div>
+            <div>manager_user / manager123 (👔 Руководитель)</div>
+            <div>employee_user / employee123 (👤 Сотрудник)</div>
           </div>
         </Form>
       </Card>

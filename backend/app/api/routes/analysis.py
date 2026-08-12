@@ -6,27 +6,22 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 
-from app.models import (
-    AnalysisRequest,
-    FullAnalysisResponse,
-    AnalysisResponse
-)
+from app.models import AnalysisRequest, FullAnalysisResponse
 from app.services.analysis_service import AnalysisService
 from app.database import get_db
 from app.security import get_current_user
 from app.models_db import User
+from app.api.dependencies import require_authenticated, require_hr_or_admin
 
 router = APIRouter()
 
 @router.post("/analyze", response_model=FullAnalysisResponse)
 async def analyze_messages(
     request: AnalysisRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_authenticated),
     db: Session = Depends(get_db)
 ):
-    """
-    Полный анализ сообщений с использованием ML и сохранением в БД
-    """
+    """Анализ сообщений (только для авторизованных)"""
     try:
         service = AnalysisService(db)
         messages = [msg.dict() for msg in request.messages]
@@ -39,19 +34,14 @@ async def analyze_messages(
             error=result.get("error")
         )
     except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Ошибка при анализе: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/analyze/demo", response_model=FullAnalysisResponse)
 async def analyze_demo(
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_authenticated),
     db: Session = Depends(get_db)
 ):
-    """
-    Анализ демо-данных с сохранением в БД
-    """
+    """Анализ демо-данных (только для авторизованных)"""
     import json
     from pathlib import Path
     
@@ -75,7 +65,7 @@ async def analyze_demo(
 
 @router.get("/analyze/status")
 async def analyze_status():
-    """Проверка статуса сервиса анализа"""
+    """Проверка статуса сервиса анализа (публичный)"""
     return {
         "status": "ready",
         "version": "1.0.0",

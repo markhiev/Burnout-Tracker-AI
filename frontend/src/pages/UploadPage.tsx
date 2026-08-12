@@ -4,6 +4,7 @@ import { InboxOutlined, UploadOutlined, FileTextOutlined } from '@ant-design/ico
 import type { UploadFile, UploadProps } from 'antd/es/upload/interface'
 import { analyzeMessages } from '../api/client'
 import type { UserRiskAnalysis } from '../types'
+import { AdminOrHROnly } from '../components/Common/AccessControl'
 
 const { Dragger } = Upload
 
@@ -26,7 +27,6 @@ const UploadPage: React.FC = () => {
       setProgress(10)
 
       const file = fileList[0]
-      // Читаем содержимое файла
       const content = await file.originFileObj?.text()
       
       if (!content) {
@@ -145,79 +145,81 @@ const UploadPage: React.FC = () => {
   }
 
   return (
-    <div>
-      <h2>📤 Загрузка данных</h2>
-      <p style={{ color: '#666', marginBottom: 24 }}>
-        Загрузите JSON-файл с сообщениями из чатов для анализа
-      </p>
+    <AdminOrHROnly>
+      <div>
+        <h2>📤 Загрузка данных</h2>
+        <p style={{ color: '#666', marginBottom: 24 }}>
+          Загрузите JSON-файл с сообщениями из чатов для анализа
+        </p>
 
-      <Card>
-        <Space direction="vertical" size="large" style={{ width: '100%' }}>
-          <Dragger {...uploadProps}>
-            <p className="ant-upload-drag-icon">
-              <InboxOutlined />
-            </p>
-            <p className="ant-upload-text">Нажмите или перетащите файл</p>
-            <p className="ant-upload-hint">Поддерживаются JSON файлы размером до 5MB</p>
-          </Dragger>
+        <Card>
+          <Space direction="vertical" size="large" style={{ width: '100%' }}>
+            <Dragger {...uploadProps}>
+              <p className="ant-upload-drag-icon">
+                <InboxOutlined />
+              </p>
+              <p className="ant-upload-text">Нажмите или перетащите файл</p>
+              <p className="ant-upload-hint">Поддерживаются JSON файлы размером до 5MB</p>
+            </Dragger>
 
-          {fileList.length > 0 && (
-            <div>
-              <div style={{ marginBottom: 8 }}>
-                <FileTextOutlined /> {fileList[0].name}
+            {fileList.length > 0 && (
+              <div>
+                <div style={{ marginBottom: 8 }}>
+                  <FileTextOutlined /> {fileList[0].name}
+                </div>
+                <Button
+                  type="primary"
+                  icon={<UploadOutlined />}
+                  onClick={handleUpload}
+                  loading={loading}
+                >
+                  Анализировать
+                </Button>
               </div>
-              <Button
-                type="primary"
-                icon={<UploadOutlined />}
-                onClick={handleUpload}
-                loading={loading}
-              >
-                Анализировать
-              </Button>
-            </div>
-          )}
+            )}
 
-          {loading && (
-            <div>
-              <Progress percent={progress} status="active" />
-              <div style={{ color: '#666' }}>
-                {progress < 50 ? 'Подготовка данных...' : 'Анализ сообщений...'}
+            {loading && (
+              <div>
+                <Progress percent={progress} status="active" />
+                <div style={{ color: '#666' }}>
+                  {progress < 50 ? 'Подготовка данных...' : 'Анализ сообщений...'}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {error && (
-            <Alert
-              message="Ошибка"
-              description={error}
-              type="error"
-              showIcon
-              closable
-              onClose={() => setError(null)}
-            />
-          )}
-
-          {results && results.length > 0 && (
-            <div>
+            {error && (
               <Alert
-                message={`✅ Проанализировано ${results.length} сотрудников`}
-                type="success"
+                message="Ошибка"
+                description={error}
+                type="error"
                 showIcon
-                style={{ marginBottom: 16 }}
+                closable
+                onClose={() => setError(null)}
               />
-              <Table
-                columns={columns}
-                dataSource={results}
-                rowKey="user_id"
-                pagination={false}
-                size="small"
-                scroll={{ x: true }}
-              />
-            </div>
-          )}
-        </Space>
-      </Card>
-    </div>
+            )}
+
+            {results && results.length > 0 && (
+              <div>
+                <Alert
+                  message={`✅ Проанализировано ${results.length} сотрудников`}
+                  type="success"
+                  showIcon
+                  style={{ marginBottom: 16 }}
+                />
+                <Table
+                  columns={columns}
+                  dataSource={results}
+                  rowKey="user_id"
+                  pagination={false}
+                  size="small"
+                  scroll={{ x: true }}
+                />
+              </div>
+            )}
+          </Space>
+        </Card>
+      </div>
+    </AdminOrHROnly>
   )
 }
 

@@ -14,6 +14,7 @@ import { getRealStats, getTrend, getTopRisky, getHistorySummary } from '../api/c
 import TrendChart from '../components/Dashboard/TrendChart'
 import RiskDistribution from '../components/Dashboard/RiskDistribution'
 import type { RealStats, TrendPoint, TopRiskyUser, HistoryItem } from '../types'
+import { getUserRole } from '../utils/roles'
 
 const DashboardPage: React.FC = () => {
   const [loading, setLoading] = useState(true)
@@ -22,6 +23,7 @@ const DashboardPage: React.FC = () => {
   const [topRisky, setTopRisky] = useState<TopRiskyUser[]>([])
   const [history, setHistory] = useState<HistoryItem[]>([])
   const [error, setError] = useState<string | null>(null)
+  const role = getUserRole()
 
   const loadData = async () => {
     setLoading(true)
@@ -159,7 +161,8 @@ const DashboardPage: React.FC = () => {
         </Col>
       </Row>
 
-      {topRisky.length > 0 && (
+      {/* Топ сотрудников — показываем только для ADMIN и MANAGER */}
+      {(role === 'admin' || role === 'manager') && topRisky.length > 0 && (
         <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
           <Col span={24}>
             <Card title="🔥 Топ сотрудников с высоким риском">
@@ -189,6 +192,20 @@ const DashboardPage: React.FC = () => {
                 ))}
               </Row>
             </Card>
+          </Col>
+        </Row>
+      )}
+
+      {/* Для HR и EMPLOYEE показываем сообщение */}
+      {(role === 'hr' || role === 'employee') && (
+        <Row style={{ marginTop: 16 }}>
+          <Col span={24}>
+            <Alert
+              message="ℹ️ Доступ к конкретным сотрудникам ограничен"
+              description="Вы видите только общую статистику. Для просмотра деталей обратитесь к администратору."
+              type="info"
+              showIcon
+            />
           </Col>
         </Row>
       )}

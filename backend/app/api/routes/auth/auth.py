@@ -32,7 +32,8 @@ async def register(user_data: UserCreate, db: Session = Depends(get_db)):
     new_user = User(
         username=user_data.username,
         email=user_data.email,
-        hashed_password=hashed_password
+        hashed_password=hashed_password,
+        role="employee"
     )
     
     db.add(new_user)
@@ -43,7 +44,8 @@ async def register(user_data: UserCreate, db: Session = Depends(get_db)):
         id=new_user.id,
         username=new_user.username,
         email=new_user.email,
-        is_active=bool(new_user.is_active)
+        is_active=bool(new_user.is_active),
+        role=new_user.role
     )
 
 @router.post("/login", response_model=Token)
@@ -73,5 +75,6 @@ async def get_me(current_user: User = Depends(get_current_user)):
         id=current_user.id,
         username=current_user.username,
         email=current_user.email,
-        is_active=bool(current_user.is_active)
+        is_active=bool(current_user.is_active),
+        role=current_user.role  # ← возвращаем роль
     )

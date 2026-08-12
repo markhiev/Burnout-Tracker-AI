@@ -29,6 +29,7 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('token')
+      localStorage.removeItem('user')
       window.location.href = '/login'
     }
     console.error('API Error:', error.response?.data || error.message)
@@ -85,6 +86,16 @@ export const login = async (username: string, password: string) => {
   
   if (response.data.access_token) {
     localStorage.setItem('token', response.data.access_token)
+    
+    // Получаем информацию о пользователе (с ролью)
+    const userResponse = await api.get('/auth/me', {
+      headers: {
+        Authorization: `Bearer ${response.data.access_token}`
+      }
+    })
+    
+    // Сохраняем полную информацию о пользователе с ролью
+    localStorage.setItem('user', JSON.stringify(userResponse.data))
   }
   
   return response.data
@@ -101,7 +112,27 @@ export const register = async (username: string, email: string, password: string
 
 export const logout = () => {
   localStorage.removeItem('token')
+  localStorage.removeItem('user')
   window.location.href = '/login'
+}
+
+// === Управление пользователями (только admin) ===
+
+export const getUsers = async () => {
+  const response = await api.get('/dashboard/users')
+  return response.data
+}
+
+export const updateUserRole = async (userId: number, role: string) => {
+  const response = await api.post(`/dashboard/users/${userId}/role`, { role })
+  return response.data
+}
+
+// === AI-Чат ===
+
+export const sendChatMessage = async (message: string) => {
+  const response = await api.post('/chat', { message })
+  return response.data
 }
 
 export default api
