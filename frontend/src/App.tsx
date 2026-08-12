@@ -3,18 +3,39 @@ import { Toaster } from 'react-hot-toast'
 import MainLayout from './components/Layout/MainLayout'
 import DashboardPage from './pages/DashboardPage'
 import UploadPage from './pages/UploadPage'
+import LoginPage from './pages/LoginPage'
+
+// Простая защита роутов
+const PrivateRoute = ({ children }: { children: JSX.Element }) => {
+  const token = localStorage.getItem('token')
+  if (!token) {
+    return <Navigate to="/login" replace />
+  }
+  return children
+}
 
 function App() {
   return (
     <Router>
       <Toaster position="top-right" />
-      <MainLayout>
-        <Routes>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/upload" element={<UploadPage />} />
-        </Routes>
-      </MainLayout>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/dashboard" element={
+          <PrivateRoute>
+            <MainLayout>
+              <DashboardPage />
+            </MainLayout>
+          </PrivateRoute>
+        } />
+        <Route path="/upload" element={
+          <PrivateRoute>
+            <MainLayout>
+              <UploadPage />
+            </MainLayout>
+          </PrivateRoute>
+        } />
+      </Routes>
     </Router>
   )
 }

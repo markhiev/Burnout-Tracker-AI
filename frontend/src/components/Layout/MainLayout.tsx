@@ -1,11 +1,15 @@
 import { useState } from 'react'
-import { Layout as AntLayout, Menu } from 'antd'
+import { Layout as AntLayout, Menu, Button, Dropdown, Space, Avatar } from 'antd'
 import {
   DashboardOutlined,
   UploadOutlined,
   BarChartOutlined,
+  UserOutlined,
+  LogoutOutlined,
+  SettingOutlined,
 } from '@ant-design/icons'
 import { useNavigate, useLocation } from 'react-router-dom'
+import { logout } from '../../api/client'
 
 const { Header, Content, Footer, Sider } = AntLayout
 
@@ -33,6 +37,33 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
       key: '/reports',
       icon: <BarChartOutlined />,
       label: 'Отчеты',
+    },
+  ]
+
+  const handleLogout = () => {
+    logout()
+  }
+
+  const userMenuItems = [
+    {
+      key: 'profile',
+      icon: <UserOutlined />,
+      label: 'Профиль',
+    },
+    {
+      key: 'settings',
+      icon: <SettingOutlined />,
+      label: 'Настройки',
+    },
+    {
+      type: 'divider',
+    },
+    {
+      key: 'logout',
+      icon: <LogoutOutlined />,
+      label: 'Выйти',
+      danger: true,
+      onClick: handleLogout,
     },
   ]
 
@@ -80,8 +111,27 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
           <div style={{ fontSize: 16, fontWeight: 500 }}>
             Панель управления
           </div>
+          
           <div>
-            <span style={{ color: '#52c41a' }}>● Online</span>
+            <Space>
+              <span style={{ color: '#52c41a', fontSize: 12 }}>
+                ● Online
+              </span>
+              <Dropdown 
+                menu={{ items: userMenuItems }}
+                placement="bottomRight"
+                trigger={['click']}
+              >
+                <Avatar 
+                  style={{ 
+                    background: '#1890ff', 
+                    cursor: 'pointer',
+                    marginLeft: 8,
+                  }}
+                  icon={<UserOutlined />}
+                />
+              </Dropdown>
+            </Space>
           </div>
         </Header>
         

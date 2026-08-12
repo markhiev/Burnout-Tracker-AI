@@ -2,7 +2,8 @@
 Эндпоинты для анализа сообщений
 """
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
 from typing import List
 
 from app.models import (
@@ -11,24 +12,32 @@ from app.models import (
     AnalysisResponse
 )
 from app.services.analysis_service import AnalysisService
+from app.database import get_db
+from app.security import get_current_user
+from app.models_db import User
 
 router = APIRouter()
 
-# Создаем сервис (один экземпляр на всё приложение)
-analysis_service = AnalysisService()
-
 @router.post("/analyze", response_model=FullAnalysisResponse)
-async def analyze_messages(request: AnalysisRequest):
+async def analyze_messages(
+    request: AnalysisRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
     """
-    Полный анализ сообщений с использованием ML
-    
-    Принимает список сообщений и возвращает:
-    - Риск выгорания для каждого пользователя
-    - Статистику по всем пользователям
-    - Персонализированные рекомендации
+    Полный анализ сообщений с использованием ML и сохранением в БД
     """
     try:
-        return analysis_service.analyze_messages(request.messages)
+        service = AnalysisService(db)
+        messages = [msg.dict() for msg in request.messages]
+        result = service.analyze_messages(messages, current_user.id)
+        
+        return FullAnalysisResponse(
+            success=result["success"],
+            results=result.get("results", []),
+            stats=result.get("stats", {}),
+            error=result.get("error")
+        )
     except Exception as e:
         raise HTTPException(
             status_code=500,
@@ -36,19 +45,33 @@ async def analyze_messages(request: AnalysisRequest):
         )
 
 @router.post("/analyze/demo", response_model=FullAnalysisResponse)
-async def analyze_demo():
+async def analyze_demo(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
     """
-    Анализ демо-данных
+    Анализ демо-данных с сохранением в БД
+    """
+    import json
+    from pathlib import Path
     
-    Использует встроенный набор сообщений для демонстрации
-    """
-    try:
-        return analysis_service.analyze_demo()
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Ошибка при анализе демо-данных: {str(e)}"
-        )
+    demo_path = Path(__file__).parent.parent.parent / "data" / "demo_messages.json"
+    
+    if not demo_path.exists():
+        raise HTTPException(status_code=404, detail="Демо-данные не найдены")
+    
+    with open(demo_path, 'r', encoding='utf-8') as f:
+        data = json.load(f)
+    
+    service = AnalysisService(db)
+    result = service.analyze_messages(data, current_user.id)
+    
+    return FullAnalysisResponse(
+        success=result["success"],
+        results=result.get("results", []),
+        stats=result.get("stats", {}),
+        error=result.get("error")
+    )
 
 @router.get("/analyze/status")
 async def analyze_status():
@@ -56,6 +79,5 @@ async def analyze_status():
     return {
         "status": "ready",
         "version": "1.0.0",
-        "ml_loaded": analysis_service.analyzer.sentiment.loaded,
         "features": ["тональность", "стресс", "риск-скоринг", "рекомендации"]
     }
