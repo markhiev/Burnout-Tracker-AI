@@ -1,159 +1,135 @@
-"""
-Сервис для анализа сообщений
-Объединяет ML и бизнес-логику
-"""
-
-from typing import List, Dict
+from typing import List, Dict, Optional
 import numpy as np
 from datetime import datetime
+from sqlalchemy.orm import Session
 
-from app.models import (
-    Message,
-    FullAnalysisResponse,
-    UserRiskAnalysis,
-    DashboardStats,
-    RiskBreakdown
-)
 from app.core.analyzer import BurnoutAnalyzer
+from app.crud import save_analysis, get_user_analyses, get_latest_analysis
 
 class AnalysisService:
-    def __init__(self):
+    def __init__(self, db: Session = None):
+        self.db = db
         self.analyzer = BurnoutAnalyzer()
-        print("✅ AnalysisService инициализирован")
     
-    def analyze_messages(self, messages: List[Message]) -> FullAnalysisResponse:
-        """
-        Полный анализ сообщений с ML
-        """
+    def analyze_messages(self, messages: List[Dict], user_id: Optional[int] = None) -> Dict:
         if not messages:
-            return FullAnalysisResponse(
-                success=False,
-                results=[],
-                stats=DashboardStats(
-                    total_users=0,
-                    avg_risk=0,
-                    high_risk_count=0,
-                    medium_risk_count=0,
-                    low_risk_count=0,
-                    total_messages=0
-                ),
-                error="Нет сообщений для анализа"
-            )
+            return {
+                "success": False,
+                "results": [],
+                "stats": {
+                    "total_users": 0,
+                    "avg_risk": 0,
+                    "high_risk_count": 0,
+                    "medium_risk_count": 0,
+                    "low_risk_count": 0,
+                    "total_messages": 0
+                },
+                "error": "Нет сообщений для анализа"
+            }
         
         try:
-            # Конвертируем в dict для ML
-            messages_dict = [msg.dict() for msg in messages]
+            ml_results = self.analyzer.analyze_users(messages)
             
-            # === 1. ML анализ ===
-            ml_results = self.analyzer.analyze_users(messages_dict)
-            
-            # === 2. Конвертируем в Pydantic модели ===
             results = []
             for r in ml_results:
-                breakdown = RiskBreakdown(
-                    sentiment_risk=r['breakdown']['sentiment_risk'],
-                    stress_score=r['breakdown']['stress_score'],
-                    activity_risk=r['breakdown'].get('activity_risk', 0.0)
-                )
-                
-                user_analysis = UserRiskAnalysis(
-                    user_id=r['user_id'],
-                    risk_score=r['risk_score'],
-                    level=r['level'],
-                    color=r['color'],
-                    breakdown=breakdown,
-                    total_messages=r['total_messages'],
-                    timestamp=r['timestamp'],
-                    recommendations=r.get('recommendations', [])
-                )
-                results.append(user_analysis)
+                results.append({
+                    "user_id": r['user_id'],
+                    "risk_score": r['risk_score'],
+                    "level": r['level'],
+                    "color": r['color'],
+                    "breakdown": r.get('breakdown', {}),
+                    "total_messages": r['total_messages'],
+                    "timestamp": r['timestamp'],
+                    "recommendations": r.get('recommendations', [])
+                })
             
-            # === 3. Рассчитываем статистику ===
             stats = self._calculate_stats(results)
             
-            return FullAnalysisResponse(
-                success=True,
-                results=results,
-                stats=stats
-            )
+            # ✅ СОХРАНЯЕМ В БД
+            if self.db and user_id:
+                saved = save_analysis(self.db, user_id, results, stats)
+                print(f"✅ Анализ сохранён в БД! ID: {saved.id}")
+            
+            return {
+                "success": True,
+                "results": results,
+                "stats": stats
+            }
             
         except Exception as e:
-            return FullAnalysisResponse(
-                success=False,
-                results=[],
-                stats=DashboardStats(
-                    total_users=0,
-                    avg_risk=0,
-                    high_risk_count=0,
-                    medium_risk_count=0,
-                    low_risk_count=0,
-                    total_messages=0
-                ),
-                error=f"Ошибка при анализе: {str(e)}"
-            )
+            return {
+                "success": False,
+                "results": [],
+                "stats": {
+                    "total_users": 0,
+                    "avg_risk": 0,
+                    "high_risk_count": 0,
+                    "medium_risk_count": 0,
+                    "low_risk_count": 0,
+                    "total_messages": 0
+                },
+                "error": f"Ошибка при анализе: {str(e)}"
+            }
     
-    def analyze_demo(self) -> FullAnalysisResponse:
-        """Анализ демо-данных"""
-        import json
-        from pathlib import Path
+    def get_history(self, user_id: int, limit: int = 10) -> List[Dict]:
+        if not self.db:
+            return []
         
-        demo_path = Path(__file__).parent.parent / "data" / "demo_messages.json"
-        
-        if not demo_path.exists():
-            return FullAnalysisResponse(
-                success=False,
-                results=[],
-                stats=DashboardStats(
-                    total_users=0,
-                    avg_risk=0,
-                    high_risk_count=0,
-                    medium_risk_count=0,
-                    low_risk_count=0,
-                    total_messages=0
-                ),
-                error="Демо-данные не найдены"
-            )
-        
-        with open(demo_path, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-        
-        messages = [Message(**item) for item in data]
-        return self.analyze_messages(messages)
+        analyses = get_user_analyses(self.db, user_id, limit)
+        return [
+            {
+                "id": a.id,
+                "created_at": a.created_at.isoformat(),
+                "total_users": a.total_users,
+                "total_messages": a.total_messages,
+                "avg_risk": a.avg_risk,
+                "high_risk_count": a.high_risk_count,
+                "medium_risk_count": a.medium_risk_count,
+                "low_risk_count": a.low_risk_count
+            }
+            for a in analyses
+        ]
     
-    def _calculate_stats(self, results: List[UserRiskAnalysis]) -> DashboardStats:
-        """Расчет статистики для дашборда"""
+    def get_latest(self, user_id: int) -> Optional[Dict]:
+        if not self.db:
+            return None
+        
+        analysis = get_latest_analysis(self.db, user_id)
+        if not analysis:
+            return None
+        
+        return {
+            "id": analysis.id,
+            "created_at": analysis.created_at.isoformat(),
+            "total_users": analysis.total_users,
+            "total_messages": analysis.total_messages,
+            "avg_risk": analysis.avg_risk,
+            "result_json": analysis.result_json
+        }
+    
+    def _calculate_stats(self, results: List[Dict]) -> Dict:
         if not results:
-            return DashboardStats(
-                total_users=0,
-                avg_risk=0,
-                high_risk_count=0,
-                medium_risk_count=0,
-                low_risk_count=0,
-                total_messages=0
-            )
+            return {
+                "total_users": 0,
+                "avg_risk": 0,
+                "high_risk_count": 0,
+                "medium_risk_count": 0,
+                "low_risk_count": 0,
+                "total_messages": 0
+            }
         
-        # Основные метрики
         total_users = len(results)
-        avg_risk = round(np.mean([r.risk_score for r in results]), 2)
-        high_risk_count = sum(1 for r in results if r.level == 'high')
-        medium_risk_count = sum(1 for r in results if r.level == 'medium')
-        low_risk_count = sum(1 for r in results if r.level == 'low')
-        total_messages = sum(r.total_messages for r in results)
+        avg_risk = round(np.mean([r['risk_score'] for r in results]), 2)
+        high_risk_count = sum(1 for r in results if r['level'] == 'high')
+        medium_risk_count = sum(1 for r in results if r['level'] == 'medium')
+        low_risk_count = sum(1 for r in results if r['level'] == 'low')
+        total_messages = sum(r['total_messages'] for r in results)
         
-        # Определяем тренд
-        if avg_risk > 0.6:
-            risk_trend = "increasing"
-        elif avg_risk < 0.3:
-            risk_trend = "decreasing"
-        else:
-            risk_trend = "stable"
-        
-        return DashboardStats(
-            total_users=total_users,
-            avg_risk=avg_risk,
-            high_risk_count=high_risk_count,
-            medium_risk_count=medium_risk_count,
-            low_risk_count=low_risk_count,
-            total_messages=total_messages,
-            risk_trend=risk_trend
-        )
+        return {
+            "total_users": total_users,
+            "avg_risk": avg_risk,
+            "high_risk_count": high_risk_count,
+            "medium_risk_count": medium_risk_count,
+            "low_risk_count": low_risk_count,
+            "total_messages": total_messages
+        }
