@@ -87,14 +87,12 @@ export const login = async (username: string, password: string) => {
   if (response.data.access_token) {
     localStorage.setItem('token', response.data.access_token)
     
-    // Получаем информацию о пользователе (с ролью)
     const userResponse = await api.get('/auth/me', {
       headers: {
         Authorization: `Bearer ${response.data.access_token}`
       }
     })
     
-    // Сохраняем полную информацию о пользователе с ролью
     localStorage.setItem('user', JSON.stringify(userResponse.data))
   }
   
@@ -132,6 +130,11 @@ export const updateUserRole = async (userId: number, role: string) => {
 
 export const sendChatMessage = async (message: string) => {
   const response = await api.post('/chat', { message })
+  return response.data
+}
+
+export const getChatHistory = async (limit: number = 20) => {
+  const response = await api.get(`/chat/history?limit=${limit}`)
   return response.data
 }
 
